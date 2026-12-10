@@ -62,9 +62,17 @@ def log(msg: str):
     print(f"[{datetime.now(TH):%H:%M:%S}] {msg}", flush=True)
 
 
+try:  # Windows Python's CA list can be stale (football-data.org failed on the home PC, 10 Dec 2026)
+    import certifi
+    import ssl
+    SSL_CTX = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    SSL_CTX = None
+
+
 def get(url: str, headers: dict | None = None) -> dict:
     req = urllib.request.Request(url, headers={**UA, **(headers or {})})
-    return json.loads(urllib.request.urlopen(req, timeout=25).read())
+    return json.loads(urllib.request.urlopen(req, timeout=25, context=SSL_CTX).read())
 
 
 # ---------- sources ----------
