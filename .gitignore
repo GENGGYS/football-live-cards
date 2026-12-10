@@ -1,4 +1,4 @@
 __pycache__/
 .env
-social_posts/live/state_dry.json
-social_posts/live/replay_*/
+social_posts/live/*
+!social_posts/live/state.json
