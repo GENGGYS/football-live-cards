@@ -9,7 +9,8 @@ Rules (DECISIONS 10 Dec 2026): posts by itself, no approval (user pre-approved t
 when ESPN and football-data.org show the same score (no FOOTBALL_DATA_KEY -> nothing is posted) · photos are ESPN
 (mostly Getty), the user accepted the copyright risk, the photographer is credited on the card and in the caption ·
 competitions PL + UCL (the ones football-data.org's free plan covers).
-Env: FB_PAGE_ID, FB_PAGE_TOKEN, FOOTBALL_DATA_KEY; IG_USER_ID + IMAGE_BASE_URL (public URL of the repo's files) for IG.
+Env: FB_PAGE_ID, FB_PAGE_TOKEN, FOOTBALL_DATA_KEY, IG_USER_ID (IG reuses the FB photo's CDN URL; card images and
+photos are never committed, only social_posts/live/state.json).
 """
 from __future__ import annotations
 
@@ -291,14 +292,21 @@ TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "ม
 
 # ---------- posting ----------
 
-def post_fb(png: Path, caption: str) -> str:
+def post_fb(png: Path, caption: str) -> tuple[str, str]:
+    """Returns (post id, public CDN URL of the uploaded image) - IG reuses that URL, so no image goes to the repo."""
     page, token = fs._get_fb_creds()
     r = fs.graph_post_file(f"{page}/photos", "source", png, token, caption=caption, published="true")
-    return r.get("post_id") or r.get("id", "")
+    url = ""
+    try:
+        imgs = fs.graph_get(r["id"], token, fields="images").get("images", [])
+        url = max(imgs, key=lambda i: i.get("width", 0))["source"] if imgs else ""
+    except Exception as e:  # noqa: BLE001
+        log(f"FB image URL failed: {e}")
+    return r.get("post_id") or r.get("id", ""), url
 
 
 def git_sync(paths: list, msg: str):
-    """Cloud only (GIT_PUSH=1): commit + push so state survives a crash and IG can fetch the image."""
+    """Cloud only (GIT_PUSH=1): commit + push state.json so a crash never causes a double post."""
     if os.getenv("GIT_PUSH") != "1":
         return
     subprocess.run(["git", "add", *[str(Path(x).relative_to(ROOT).as_posix()) for x in paths]], cwd=ROOT, check=True)
@@ -309,14 +317,12 @@ def git_sync(paths: list, msg: str):
     subprocess.run(["git", "push", "-q"], cwd=ROOT, check=True)
 
 
-def post_ig(jpg: Path, caption: str) -> str:
-    """Needs the JPEG reachable at IMAGE_BASE_URL/<path> (cloud: pushed to the public repo by git_sync)."""
-    ig, base = os.getenv("IG_USER_ID", "").strip(), os.getenv("IMAGE_BASE_URL", "").strip().rstrip("/")
-    if not ig or not base:
+def post_ig(image_url: str, caption: str) -> str:
+    ig = os.getenv("IG_USER_ID", "").strip()
+    if not ig or not image_url:
         return ""
     _, token = fs._get_fb_creds()
-    url = f"{base}/{jpg.relative_to(ROOT).as_posix()}"
-    cid = fs.graph_post(f"{ig}/media", token, image_url=url, caption=caption)["id"]
+    cid = fs.graph_post(f"{ig}/media", token, image_url=image_url, caption=caption)["id"]
     for _ in range(20):
         if fs.graph_get(cid, token, fields="status_code").get("status_code") == "FINISHED":
             break
@@ -351,16 +357,13 @@ def publish(m: dict, kind: str, hs: int, as_: int, st: dict, dry: bool, photo_ok
     if dry:
         log(f"DRY {kind} {m['home']} {hs}-{as_} {m['away']} -> {png.name}")
     else:
-        fb = post_fb(png, cap)
+        fb, img_url = post_fb(png, cap)
         s["done"].append(kind if kind != "goal" else f"goal:{hs}-{as_}")  # mark before IG: never double-post FB
         save_state(st)
-        jpg = png.with_suffix(".jpg")
-        from PIL import Image
-        Image.open(png).convert("RGB").save(jpg, "JPEG", quality=90)
+        git_sync([STATE], f"state {m['home']}-{m['away']} {kind}")
         ig = ""
         try:
-            git_sync([jpg, STATE], f"card {jpg.stem}")
-            ig = post_ig(jpg, cap)
+            ig = post_ig(img_url, cap)
         except Exception as e:  # noqa: BLE001
             log(f"IG failed: {e}")
         s["posts"].append({"kind": kind, "score": f"{hs}-{as_}", "fb": fb, "ig": ig,
