@@ -1,0 +1,4 @@
+__pycache__/
+.env
+social_posts/live/state_dry.json
+social_posts/live/replay_*/
