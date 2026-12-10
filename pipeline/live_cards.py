@@ -27,7 +27,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fb_social as fs  # noqa: E402
-from card_fulltime import render_fulltime  # noqa: E402
+from card_fulltime import render_fulltime
+from card_extra import render_lineup, render_table, render_redcard  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TH = timezone(timedelta(hours=7))
@@ -55,6 +56,7 @@ TEAM_TH = {
 TAGS = "#ฟุตบอลมีเรื่อง #ฟุตบอล #ผลบอล"
 TEAM_TAG = {"LIV": "#ลิเวอร์พูล", "MUN": "#แมนยู", "ARS": "#อาร์เซนอล", "CHE": "#เชลซี", "MCI": "#แมนซิตี้"}
 GREEN = (22, 140, 70)
+LINEUP_BEFORE = timedelta(minutes=80)  # clubs name the XI 75 min before kick-off
 FT_PHOTO_WAIT = timedelta(minutes=40)  # wait for the match-report photo before falling back to a news photo
 
 
@@ -77,9 +79,17 @@ def get(url: str, headers: dict | None = None) -> dict:
 
 # ---------- sources ----------
 
+ESPN_ID_BIG = {"364": "LIV", "360": "MUN", "359": "ARS", "363": "CHE", "382": "MCI"}
+
+
 def code_of(team: dict) -> str:
+    """By ESPN team id first: ESPN gives Bayern the abbreviation MUN (found 11 Dec 2026), which must never read as Man United."""
+    tid = str(team.get("id", ""))
+    if tid in ESPN_ID_BIG:
+        return ESPN_ID_BIG[tid]
     a = team.get("abbreviation", "UNK").upper()
-    return ESPN_TO_OURS.get(a, a)
+    a = ESPN_TO_OURS.get(a, a)
+    return {"MUN": "BAY"}.get(a, a) if a in BIG else a
 
 
 def espn_matches(days: tuple = (-1, 0, 1)) -> list[dict]:
@@ -119,7 +129,13 @@ def parse_espn(ev: dict, slug: str) -> dict | None:
         side = "home" if (det.get("team") or {}).get("id") == h["team"]["id"] else "away"
         goals.append({"side": side, "who": who, "min": (det.get("clock") or {}).get("displayValue", ""),
                       "pen": bool(det.get("penaltyKick")), "og": bool(det.get("ownGoal"))})
-    return {"id": ev["id"], "slug": slug, "kickoff": datetime.fromisoformat(ev["date"].replace("Z", "+00:00")),
+    reds = []
+    for det in comp.get("details", []):
+        if det.get("redCard"):
+            who = ((det.get("athletesInvolved") or [{}])[0]).get("displayName", "")
+            side = "home" if (det.get("team") or {}).get("id") == h["team"]["id"] else "away"
+            reds.append({"side": side, "who": who, "min": (det.get("clock") or {}).get("displayValue", "")})
+    return {"id": ev["id"], "slug": slug, "reds": reds, "kickoff": datetime.fromisoformat(ev["date"].replace("Z", "+00:00")),
             "state": st["type"]["state"], "status": st["type"]["name"], "clock": st.get("displayClock", ""),
             "home": code_of(h["team"]), "away": code_of(a["team"]),
             "home_id": h["team"]["id"], "away_id": a["team"]["id"],
@@ -148,6 +164,38 @@ def fd_scores() -> list[dict]:
                     "kickoff": datetime.fromisoformat(m["utcDate"].replace("Z", "+00:00")),
                     "status": m.get("status", ""), "hs": ft.get("home"), "as": ft.get("away")})
     return out
+
+
+def fd_table() -> list[dict]:
+    key = os.getenv("FOOTBALL_DATA_KEY", "").strip()
+    if not key:
+        return []
+    try:
+        data = get("https://api.football-data.org/v4/competitions/PL/standings", {"X-Auth-Token": key})
+    except Exception as e:  # noqa: BLE001
+        log(f"football-data table failed: {e}")
+        return []
+    tot = next((t for t in data.get("standings", []) if t.get("type") == "TOTAL"), None)
+    return [{"rank": r["position"], "p": r["playedGames"], "pts": r["points"], "gd": r["goalDifference"]}
+            for r in (tot or {}).get("table", [])]
+
+
+def espn_table() -> list[dict]:
+    t = get("https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings")
+    rows = []
+    for e in t["children"][0]["standings"]["entries"]:
+        v = {x["name"]: x for x in e["stats"]}
+        c = code_of(e["team"])
+        p = LOGOS / f"{c}.png"
+        if not p.exists():
+            href = (e["team"].get("logos") or [{}])[0].get("href")
+            if href:
+                _save(href, p)
+        rows.append({"rank": int(v["rank"]["value"]), "code": c,
+                     "name": TEAM_TH.get(c, e["team"].get("shortDisplayName", c)),
+                     "p": int(v["gamesPlayed"]["value"]), "gd": int(v["pointDifferential"]["value"]),
+                     "pts": int(v["points"]["value"])})
+    return sorted(rows, key=lambda r: r["rank"])
 
 
 def fd_match(m: dict, fd: list) -> dict | None:
@@ -295,6 +343,84 @@ def card(m: dict, kind: str, hs: int, as_: int, out_dir: Path, photo_ok: bool = 
     return png, "\n".join(lines)
 
 
+def _date_th(d: datetime) -> str:
+    d = d.astimezone(TH)
+    return f"{['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสฯ', 'ศุกร์', 'เสาร์', 'อาทิตย์'][d.weekday()]} {d.day} {TH_MON[d.month - 1]} {d.year}"
+
+
+def card_lineup(m: dict, side: str, roster: dict, out_dir: Path, photo_ok: bool = True) -> tuple[Path, str]:
+    other = "away" if side == "home" else "home"
+    tag = f"{m['id']}_xi_{m[side]}"
+    photo = out_dir / "photos" / f"{tag}.jpg"
+    credit = news_photo(m, side, "", photo) if photo_ok else None
+    st = [{"name": th_player(p["athlete"]["displayName"]), "num": p.get("jersey", ""),
+           "pos": (p.get("position") or {}).get("abbreviation", "")} for p in roster["roster"] if p.get("starter")]
+    bench = [th_player(p["athlete"]["displayName"]) for p in roster["roster"] if not p.get("starter")]
+    ko = m["kickoff"].astimezone(TH)
+    spec = {"league": f"{LEAGUES[m['slug']][0]} · {_date_th(ko)}", "team_code": m[side], "team_name": th_team(m, side),
+            "venue_line": f"พบ {th_team(m, other)} {ko:%H:%M}", "formation": roster.get("formation") or "4-3-3",
+            "starters": st, "bench": bench, "photo": f"photos/{tag}.jpg" if credit else "", "credit": credit or ""}
+    png = out_dir / f"{tag}.png"
+    render_lineup(spec, png, out_dir)
+    fwd = [p["name"] for p in st if p["pos"].upper().startswith(("F", "CF", "ST"))][:2]
+    lead = f"{' · '.join(fwd)} นำทัพ · " if fwd else ""
+    tags = " ".join([TAGS] + [TEAM_TAG[t] for t in (m["home"], m["away"]) if t in TEAM_TAG])
+    lines = [f"11 ตัวจริง {spec['team_name']} {spec['venue_line']}", f"{lead}แผน {spec['formation']}",
+             "", "ชอบไลน์อัพนี้ไหม? คอมเมนต์บอกกัน", ""] + ([f"ภาพ: {credit}"] if credit else []) + [tags]
+    return png, "\n".join(lines)
+
+
+def card_red(m: dict, red: dict, hs: int, as_: int, out_dir: Path, photo_ok: bool = True) -> tuple[Path, str]:
+    for sd in ("home", "away"):
+        ensure_logo(m, sd)
+    tag = f"{m['id']}_red_{red['who'].split()[-1] if red['who'] else 'x'}_{re.sub(r'[^0-9]', '', red['min'])}"
+    photo = out_dir / "photos" / f"{tag}.jpg"
+    credit = news_photo(m, red["side"], red["who"], photo) if (photo_ok and red["who"]) else None
+    who = th_player(red["who"]) or "ผู้เล่น"
+    label = f"ใบแดง: {who} {red['min']}".strip()
+    spec = {"league": f"{LEAGUES[m['slug']][0]} · {_date_th(m['kickoff'])}", "status": f"ใบแดง  {red['min']}".strip(),
+            "photo": f"photos/{tag}.jpg" if credit else "", "credit": credit or "", "hero_code": m[red["side"]],
+            "home_code": m["home"], "away_code": m["away"], "home_name": th_team(m, "home"),
+            "away_name": th_team(m, "away"), "home_score": hs, "away_score": as_,
+            "home_scorers": [label] if red["side"] == "home" else [],
+            "away_scorers": [label] if red["side"] == "away" else []}
+    png = out_dir / f"{tag}.png"
+    render_redcard(spec, png, out_dir)
+    team = th_team(m, red["side"])
+    tags = " ".join([TAGS] + [TEAM_TAG[t] for t in (m["home"], m["away"]) if t in TEAM_TAG])
+    lines = [f"ใบแดง! {who} โดนไล่ออก {red['min']} ({team})",
+             f"{spec['home_name']} {hs}-{as_} {spec['away_name']}", "",
+             f"{team} เหลือ 10 คน จะรอดไหม? คอมเมนต์เลย", ""] + ([f"ภาพ: {credit}"] if credit else []) + [tags]
+    return png, "\n".join(lines)
+
+
+def card_table(rows: list, played: list, prev: dict, photo_m: dict | None, out_dir: Path,
+               photo_ok: bool = True) -> tuple[Path, str]:
+    day = datetime.now(TH).strftime("%Y%m%d")
+    tag = f"table_{day}"
+    photo = out_dir / "photos" / f"{tag}.jpg"
+    credit = report_photo(photo_m, photo) if (photo_ok and photo_m) else None
+    hl = [c for m in played for c in (m["home"], m["away"]) if c in BIG]
+    for r in rows:
+        r["move"] = (prev[r["code"]] - r["rank"]) if r["code"] in prev else 0
+    res = [f"{TEAM_TH.get(m['home'], m['home'])} {m['hs']}-{m['as']} {TEAM_TH.get(m['away'], m['away'])}" for m in played]
+    spec = {"league": "พรีเมียร์ลีก", "subtitle": f"หลังจบเกม {res[-1]}" if len(res) == 1 else f"อัปเดต {_date_th(datetime.now(TH))}",
+            "rows": rows, "highlight": hl, "photo": f"photos/{tag}.jpg" if credit else "", "credit": credit or ""}
+    png = out_dir / f"{tag}.png"
+    render_table(spec, png, out_dir)
+    top = rows[0]
+    notes = []
+    for c in dict.fromkeys(hl):
+        r = next((x for x in rows if x["code"] == c), None)
+        if r and r["rank"] != 1:
+            mv = f" (ขึ้น {r['move']})" if r["move"] > 0 else f" (ลง {-r['move']})" if r["move"] < 0 else ""
+            notes.append(f"{r['name']} อันดับ {r['rank']} · {r['pts']} แต้ม{mv}")
+    tags = " ".join([TAGS, "#ตารางคะแนน", "#พรีเมียร์ลีก"] + [TEAM_TAG[t] for t in dict.fromkeys(hl) if t in TEAM_TAG])
+    lines = ["ตารางพรีเมียร์ลีก ล่าสุด", *res, "", f"จ่าฝูง: {top['name']} {top['pts']} แต้ม", *notes, "",
+             "ปีนี้ใครจะได้แชมป์? คอมเมนต์ทายเลย", ""] + ([f"ภาพ: {credit}"] if credit else []) + [tags]
+    return png, "\n".join(lines)
+
+
 TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
 
@@ -354,50 +480,131 @@ def is_active(m: dict, st: dict) -> bool:
     if m["state"] == "in":
         return True
     if m["state"] == "pre":
-        return m["kickoff"] - now < timedelta(minutes=20)
+        return m["kickoff"] - now < LINEUP_BEFORE
     s = st.get(m["id"], {})
     return "ft" not in s.get("done", []) and now - m["kickoff"] < timedelta(hours=4)
 
 
+def send(sid: str, name: str, key: str, png: Path, cap: str, st: dict, dry: bool):
+    """Post one card to FB then IG, recording `key` in st[sid]['done'] before IG so FB is never posted twice."""
+    s = st.setdefault(sid, {"name": name, "done": [], "posts": []})
+    if dry:
+        log(f"DRY {key} {name} -> {png.name}")
+        s["done"].append(key)
+        save_state(st)
+        return
+    fb, img_url = post_fb(png, cap)
+    s["done"].append(key)
+    save_state(st)
+    git_sync([STATE], f"state {name} {key}")
+    ig = ""
+    try:
+        ig = post_ig(img_url, cap)
+    except Exception as e:  # noqa: BLE001
+        log(f"IG failed: {e}")
+    s["posts"].append({"kind": key, "fb": fb, "ig": ig, "at": datetime.now(TH).strftime("%Y-%m-%d %H:%M")})
+    save_state(st)
+    git_sync([STATE], f"state {name} {key}")
+    log(f"posted {key} {name} fb={fb} ig={ig or '-'}")
+
+
 def publish(m: dict, kind: str, hs: int, as_: int, st: dict, dry: bool, photo_ok: bool = True):
     png, cap = card(m, kind, hs, as_, OUT, photo_ok)
-    s = st.setdefault(m["id"], {"name": f"{m['home']}-{m['away']}", "done": [], "posts": []})
-    if dry:
-        log(f"DRY {kind} {m['home']} {hs}-{as_} {m['away']} -> {png.name}")
-    else:
-        fb, img_url = post_fb(png, cap)
-        s["done"].append(kind if kind != "goal" else f"goal:{hs}-{as_}")  # mark before IG: never double-post FB
-        save_state(st)
-        git_sync([STATE], f"state {m['home']}-{m['away']} {kind}")
-        ig = ""
-        try:
-            ig = post_ig(img_url, cap)
-        except Exception as e:  # noqa: BLE001
-            log(f"IG failed: {e}")
-        s["posts"].append({"kind": kind, "score": f"{hs}-{as_}", "fb": fb, "ig": ig,
-                           "at": datetime.now(TH).strftime("%Y-%m-%d %H:%M")})
-        save_state(st)
-        git_sync([STATE], f"state {m['home']}-{m['away']} {kind}")
-        log(f"posted {kind} {m['home']} {hs}-{as_} {m['away']} fb={fb} ig={ig or '-'}")
+    send(m["id"], f"{m['home']}-{m['away']}", kind if kind != "goal" else f"goal:{hs}-{as_}", png, cap, st, dry)
+
+
+def do_lineups(m: dict, s: dict, st: dict, dry: bool):
+    """Starting XI of each big team, as soon as ESPN lists 11 starters (single source: football-data's free plan has no line-ups)."""
+    sides = [sd for sd in ("home", "away") if m[sd] in BIG and f"xi:{m[sd]}" not in s["done"]]
+    if not sides or m["state"] == "post":
         return
-    s["done"].append(kind if kind != "goal" else f"goal:{hs}-{as_}")
-    save_state(st)
+    try:
+        summ = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{m['slug']}/summary?event={m['id']}")
+    except Exception as e:  # noqa: BLE001
+        log(f"lineup fetch failed: {e}")
+        return
+    by_id = {r["team"]["id"]: r for r in summ.get("rosters", [])}
+    for sd in sides:
+        r = by_id.get(m[f"{sd}_id"])
+        if r and sum(1 for p in r.get("roster", []) if p.get("starter")) == 11:
+            ensure_logo(m, sd)
+            png, cap = card_lineup(m, sd, r, OUT)
+            send(m["id"], f"{m['home']}-{m['away']}", f"xi:{m[sd]}", png, cap, st, dry)
+
+
+def do_reds(m: dict, s: dict, st: dict, dry: bool):
+    """Red cards in a big-team match. ESPN only (football-data's free plan has no bookings), so a card must
+    show in two polls in a row before it is posted."""
+    seen = s.setdefault("red_seen", [])
+    for red in m["reds"]:
+        key = f"red:{red['who']}:{red['min']}"
+        if key in s["done"]:
+            continue
+        if key not in seen:
+            seen.append(key)
+            save_state(st)
+            continue
+        png, cap = card_red(m, red, m["hs"], m["as"], OUT)
+        send(m["id"], f"{m['home']}-{m['away']}", key, png, cap, st, dry)
+
+
+def table_key(played: list) -> str:
+    """One table per 'football night': a 00:30 kick-off belongs to the evening before."""
+    return "table:" + (max(m["kickoff"] for m in played).astimezone(TH) - timedelta(hours=6)).strftime("%Y%m%d")
+
+
+def table_due(all_m: list, st: dict) -> list:
+    """Big-team PL matches of the last 12 h, if every one of them has its full-time card posted, else []."""
+    now = datetime.now(timezone.utc)
+    pl = [m for m in all_m if m["slug"] == "eng.1" and timedelta(0) < now - m["kickoff"] < timedelta(hours=12)]
+    if not pl or any("ft" not in st.get(m["id"], {}).get("done", []) for m in pl):
+        return []
+    if any(m["slug"] == "eng.1" and m["state"] != "post" and m["kickoff"] - now < timedelta(hours=6) for m in all_m):
+        return []  # another big-team PL match later tonight: one table per night, after the last one
+    key = table_key(pl)
+    return [] if key in st.get("_table", {}).get("done", []) else sorted(pl, key=lambda m: m["kickoff"])
+
+
+def do_table(played: list, st: dict, dry: bool):
+    """League table after the night's last big-team PL match: ESPN and football-data must agree on every
+    position's points and games, and each team that played must show one game more than the last table."""
+    rows, fd = espn_table(), fd_table()
+    if not fd or [(r["pts"], r["p"]) for r in rows] != [(r["pts"], r["p"]) for r in fd]:
+        log("table: ESPN and football-data differ (or FD missing), waiting")
+        return
+    t = st.setdefault("_table", {"name": "table", "done": [], "posts": [], "last": {}})
+    prev = t.get("last", {})
+    for m in played:
+        for c in (m["home"], m["away"]):
+            r = next((x for x in rows if x["code"] == c), None)
+            if r and c in prev and r["p"] <= prev[c]["p"]:
+                log(f"table: {c} games not updated yet, waiting")
+                return
+    png, cap = card_table(rows, played, {c: v["rank"] for c, v in prev.items()}, played[-1], OUT)
+    key = table_key(played)
+    t["last"] = {r["code"]: {"rank": r["rank"], "p": r["p"]} for r in rows}
+    send("_table", "table", key, png, cap, st, dry)
 
 
 def step(st: dict, dry: bool) -> bool:
-    """One poll. Returns True while any big-team match still needs watching."""
-    ms = [m for m in espn_matches() if is_active(m, st)]
-    if not ms:
-        return False
-    fd = fd_scores()
+    """One poll. Returns True while any big-team match (or the table after it) still needs watching."""
+    all_m = espn_matches()
+    ms = [m for m in all_m if is_active(m, st)]
+    fd = fd_scores() if ms else []
     for m in ms:
         s = st.setdefault(m["id"], {"name": f"{m['home']}-{m['away']}", "done": [], "posts": []})
+        if m["state"] == "pre":
+            do_lineups(m, s, st, dry)
+            continue
+        do_lineups(m, s, st, dry)  # line-up can still be missing right at kick-off
         f = fd_match(m, fd)
         agree = bool(f) and f["hs"] == m["hs"] and f["as"] == m["as"]
         log(f"{m['home']}-{m['away']} ESPN {m['hs']}-{m['as']} {m['status']} {m['clock']} | "
             f"FD {(str(f['hs']) + '-' + str(f['as']) + ' ' + f['status']) if f else 'none'}")
         if not agree:
             continue
+        if m["state"] == "in":
+            do_reds(m, s, st, dry)
         key = f"goal:{m['hs']}-{m['as']}"
         posted_goals = [d for d in s["done"] if d.startswith("goal:")]
         last_total = max([sum(map(int, d[5:].split("-"))) for d in posted_goals] or [0])
@@ -415,7 +622,11 @@ def step(st: dict, dry: bool) -> bool:
                 publish(m, "ft", m["hs"], m["as"], st, dry)
             else:
                 save_state(st)
-    return True
+    played = table_due(all_m, st)
+    if played:
+        do_table(played, st, dry)
+        return True
+    return bool(ms)
 
 
 def cmd_watch(dry: bool, max_min: int, every: int):
@@ -438,7 +649,8 @@ def cmd_watch(dry: bool, max_min: int, every: int):
 
 def cmd_check():
     st = load_state()
-    active = any(is_active(m, st) for m in espn_matches())
+    all_m = espn_matches()
+    active = any(is_active(m, st) for m in all_m) or bool(table_due(all_m, st))
     print(f"active={'true' if active else 'false'}")
     if os.getenv("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
