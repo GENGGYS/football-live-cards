@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fb_social as fs  # noqa: E402
 from card_fulltime import render_fulltime
-from card_extra import render_lineup, render_table, render_redcard  # noqa: E402
+from card_extra import render_lineup, render_table, render_redcard, _depth as _depth_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TH = timezone(timedelta(hours=7))
@@ -281,7 +281,7 @@ def news_photo(m: dict, side: str, player: str, dest: Path) -> str | None:
                 continue
             cap = (im.get("caption") or "").lower()  # the caption describes this photo; headlines often don't
             team = (m[f"{side}_en"] or "").lower()
-            if last and last in cap:
+            if last and last in cap[:60]:  # Getty captions open with the subject ("X of Club reacts..."); a name later on is just a mention
                 best.append((0, im))
             elif not last and team and team in cap:
                 best.append((1, im))
@@ -357,7 +357,9 @@ def card_lineup(m: dict, side: str, roster: dict, out_dir: Path, photo_ok: bool 
            "pos": (p.get("position") or {}).get("abbreviation", "")} for p in roster["roster"] if p.get("starter")]
     bench = [th_player(p["athlete"]["displayName"]) for p in roster["roster"] if not p.get("starter")]
     ko = m["kickoff"].astimezone(TH)
-    spec = {"league": f"{LEAGUES[m['slug']][0]} · {_date_th(ko)}", "team_code": m[side], "team_name": th_team(m, side),
+    ensure_logo(m, other)
+    spec = {"league_line": f"{LEAGUES[m['slug']][0]} · {_date_th(ko)}", "team_code": m[side], "team_name": th_team(m, side),
+            "opp_code": m[other], "opp_name": th_team(m, other), "ko": f"{ko:%H:%M}",
             "venue_line": f"พบ {th_team(m, other)} {ko:%H:%M}", "formation": roster.get("formation") or "4-3-3",
             "starters": st, "bench": bench, "photo": f"photos/{tag}.jpg" if credit else "", "credit": credit or ""}
     png = out_dir / f"{tag}.png"
@@ -375,15 +377,28 @@ def card_red(m: dict, red: dict, hs: int, as_: int, out_dir: Path, photo_ok: boo
         ensure_logo(m, sd)
     tag = f"{m['id']}_red_{red['who'].split()[-1] if red['who'] else 'x'}_{re.sub(r'[^0-9]', '', red['min'])}"
     photo = out_dir / "photos" / f"{tag}.jpg"
-    credit = news_photo(m, red["side"], red["who"], photo) if (photo_ok and red["who"]) else None
+    credit = None
+    if photo_ok:
+        # only a photo whose caption is about that player (never a random team photo: readers would think the
+        # person shown was sent off - a team photo picked the Sunderland manager in the 12 Dec test), else the crest
+        credit = news_photo(m, red["side"], red["who"], photo) if red["who"] else None
     who = th_player(red["who"]) or "ผู้เล่น"
-    label = f"ใบแดง: {who} {red['min']}".strip()
-    spec = {"league": f"{LEAGUES[m['slug']][0]} · {_date_th(m['kickoff'])}", "status": f"ใบแดง  {red['min']}".strip(),
+    num, pos_th = "", ""
+    try:  # shirt number + position from the match roster (ref card shows "หมายเลข 8 • กองกลาง")
+        summ = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{m['slug']}/summary?event={m['id']}")
+        for r in summ.get("rosters", []):
+            for pl in r.get("roster", []):
+                if pl["athlete"].get("displayName") == red["who"]:
+                    num = pl.get("jersey", "")
+                    dep = _depth_of((pl.get("position") or {}).get("abbreviation", ""))
+                    pos_th = ["ผู้รักษาประตู", "กองหลัง", "กองกลาง", "กองกลาง", "กองหน้า"][dep]
+    except Exception:  # noqa: BLE001
+        pass
+    spec = {"league": LEAGUES[m["slug"]][0], "minute": red["min"], "player": who, "team_name": th_team(m, red["side"]),
+            "num": num, "pos_th": pos_th, "home_en": m["home_en"], "away_en": m["away_en"],
             "photo": f"photos/{tag}.jpg" if credit else "", "credit": credit or "", "hero_code": m[red["side"]],
             "home_code": m["home"], "away_code": m["away"], "home_name": th_team(m, "home"),
-            "away_name": th_team(m, "away"), "home_score": hs, "away_score": as_,
-            "home_scorers": [label] if red["side"] == "home" else [],
-            "away_scorers": [label] if red["side"] == "away" else []}
+            "away_name": th_team(m, "away"), "home_score": hs, "away_score": as_}
     png = out_dir / f"{tag}.png"
     render_redcard(spec, png, out_dir)
     team = th_team(m, red["side"])
