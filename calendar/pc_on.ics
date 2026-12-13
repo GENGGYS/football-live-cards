@@ -1,0 +1,145 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//footballmestory//pc-on//TH
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:เปิดคอม ฟุตบอลมีเรื่อง
+X-WR-TIMEZONE:Asia/Bangkok
+REFRESH-INTERVAL;VALUE=DURATION:PT6H
+X-PUBLISHED-TTL:PT6H
+BEGIN:VTIMEZONE
+TZID:Asia/Bangkok
+BEGIN:STANDARD
+DTSTART:19700101T000000
+TZOFFSETFROM:+0700
+TZOFFSETTO:+0700
+TZNAME:ICT
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:pc-on-recap-20261214@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261214T044500
+DTEND;TZID=Asia/Bangkok:20261214T083000
+SUMMARY:💻 เปิดคอม: สรุปผลบอล 12–13 ธ.ค.
+DESCRIPTION:งาน recap-20261214 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอล 12–13 ธ.ค.
+TRIGGER:-PT465M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอล 12–13 ธ.ค.
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20261219@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261218T054500
+DTEND;TZID=Asia/Bangkok:20261218T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอล 19–21 ธ.ค. ลง 11:00
+DESCRIPTION:งาน preview-20261219 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอล 19–21 ธ.ค. ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอล 19–21 ธ.ค. ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20261222@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261222T054500
+DTEND;TZID=Asia/Bangkok:20261222T083000
+SUMMARY:💻 เปิดคอม: สรุปผลบอล 19–21 ธ.ค.
+DESCRIPTION:งาน recap-20261222 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอล 19–21 ธ.ค.
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอล 19–21 ธ.ค.
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20261227@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261226T051500
+DTEND;TZID=Asia/Bangkok:20261226T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอล Boxing Day ลง 11:00
+DESCRIPTION:งาน preview-20261227 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอล Boxing Day ลง 11:00
+TRIGGER:-PT495M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอล Boxing Day ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20261228@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261228T044500
+DTEND;TZID=Asia/Bangkok:20261228T083000
+SUMMARY:💻 เปิดคอม: สรุปผลบอล 26–27 ธ.ค.
+DESCRIPTION:งาน recap-20261228 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอล 26–27 ธ.ค.
+TRIGGER:-PT465M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอล 26–27 ธ.ค.
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20261230@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261229T054500
+DTEND;TZID=Asia/Bangkok:20261229T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอล 29–30 ธ.ค. ลง 11:00
+DESCRIPTION:งาน preview-20261230 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอล 29–30 ธ.ค. ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอล 29–30 ธ.ค. ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20261231@footballmestory
+DTSTAMP:20261213T153848Z
+DTSTART;TZID=Asia/Bangkok:20261231T054500
+DTEND;TZID=Asia/Bangkok:20261231T083000
+SUMMARY:💻 เปิดคอม: สรุปผลบอล 29–30 ธ.ค.
+DESCRIPTION:งาน recap-20261231 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอล 29–30 ธ.ค.
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอล 29–30 ธ.ค.
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
