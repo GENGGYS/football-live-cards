@@ -58,6 +58,10 @@ TEAM_TAG = {"LIV": "#ลิเวอร์พูล", "MUN": "#แมนยู",
 GREEN = (22, 140, 70)
 LINEUP_BEFORE = timedelta(minutes=80)  # clubs name the XI 75 min before kick-off
 FT_PHOTO_WAIT = timedelta(minutes=40)  # wait for the match-report photo before falling back to a news photo
+# GitHub's */15 cron fired only 1-2 times a day (13-15 Dec 2026: ARS-BOU and most of CRY-MUN were missed), so a run
+# stays alive while a big-team match kicks off within KEEP_AHEAD and starts the next run itself before its time limit.
+KEEP_AHEAD = timedelta(hours=36)
+LAST_ALL: list = []
 
 
 def log(msg: str):
@@ -92,7 +96,7 @@ def code_of(team: dict) -> str:
     return {"MUN": "BAY"}.get(a, a) if a in BIG else a
 
 
-def espn_matches(days: tuple = (-1, 0, 1)) -> list[dict]:
+def espn_matches(days: tuple = (-1, 0, 1, 2)) -> list[dict]:
     """Big-team PL/UCL matches around today (ESPN dates are UTC)."""
     out, seen = [], set()
     now = datetime.now(timezone.utc)
@@ -114,6 +118,11 @@ def espn_matches(days: tuple = (-1, 0, 1)) -> list[dict]:
     return out
 
 
+def _min_key(v: str) -> float:
+    n = [int(x) for x in re.findall(r"\d+", v or "")] or [999]
+    return n[0] + (n[1] / 100 if len(n) > 1 else 0)
+
+
 def parse_espn(ev: dict, slug: str) -> dict | None:
     comp = ev["competitions"][0]
     teams = {c["homeAway"]: c for c in comp["competitors"]}
@@ -129,6 +138,7 @@ def parse_espn(ev: dict, slug: str) -> dict | None:
         side = "home" if (det.get("team") or {}).get("id") == h["team"]["id"] else "away"
         goals.append({"side": side, "who": who, "min": (det.get("clock") or {}).get("displayValue", ""),
                       "pen": bool(det.get("penaltyKick")), "og": bool(det.get("ownGoal"))})
+    goals.sort(key=lambda g: _min_key(g["min"]))
     reds = []
     for det in comp.get("details", []):
         if det.get("redCard"):
@@ -234,9 +244,10 @@ def ensure_logo(m: dict, side: str):
 
 
 def _credit(im: dict) -> str:
-    who = re.search(r"Photo by (.+)", im.get("caption") or "")
+    who = re.search(r"Photo by ([^)\n]+)", im.get("caption") or "")
     c = who.group(1) if who else (im.get("credit") or "")
-    return re.sub(r"^\s*Photo by\s*", "", c, flags=re.I).strip()[:80] or "ESPN"
+    c = re.sub(r"^[\s(]*Photo by\s*", "", c, flags=re.I).strip(" ()")
+    return c[:60] or "ESPN"
 
 
 def _save(url: str, dest: Path) -> bool:
@@ -603,7 +614,9 @@ def do_table(played: list, st: dict, dry: bool):
 
 def step(st: dict, dry: bool) -> bool:
     """One poll. Returns True while any big-team match (or the table after it) still needs watching."""
+    global LAST_ALL
     all_m = espn_matches()
+    LAST_ALL = all_m
     ms = [m for m in all_m if is_active(m, st)]
     fd = fd_scores() if ms else []
     for m in ms:
@@ -623,10 +636,19 @@ def step(st: dict, dry: bool) -> bool:
         key = f"goal:{m['hs']}-{m['as']}"
         posted_goals = [d for d in s["done"] if d.startswith("goal:")]
         last_total = max([sum(map(int, d[5:].split("-"))) for d in posted_goals] or [0])
-        if m["state"] == "in" and m["hs"] + m["as"] > last_total and key not in s["done"]:
-            if len(m["goals"]) >= m["hs"] + m["as"]:  # wait until ESPN has the scorer
-                publish(m, "goal", m["hs"], m["as"], st, dry)
-        if m["status"] == "STATUS_HALFTIME" and f["status"] == "PAUSED" and "ht" not in s["done"]:
+        total = m["hs"] + m["as"]
+        if m["state"] == "in" and total > last_total and key not in s["done"]:
+            if len(m["goals"]) >= total:  # wait until ESPN has the scorer
+                # two goals between polls (MCI-CHE 2-2 -> 3-3, 13 Dec): one card per goal, in minute order;
+                # the final score is the 2-source check, the steps in between come from ESPN's goal list
+                h = a = 0
+                for i, g in enumerate(m["goals"][:total], 1):
+                    h, a = (h + 1, a) if g["side"] == "home" else (h, a + 1)
+                    if i > last_total and f"goal:{h}-{a}" not in s["done"]:
+                        publish(m, "goal", h, a, st, dry)
+        # half time: ESPN's status + the 2-source score (football-data's free feed lagged and never showed PAUSED
+        # while ESPN was at half time, so no HT card was ever posted, 12-13 Dec)
+        if m["status"] == "STATUS_HALFTIME" and f["status"] in ("PAUSED", "IN_PLAY", "LIVE") and "ht" not in s["done"]:
             publish(m, "ht", m["hs"], m["as"], st, dry)
         if m["state"] == "post" and f["status"] == "FINISHED" and "ft" not in s["done"]:
             seen = s.setdefault("ft_seen", datetime.now(timezone.utc).isoformat())
@@ -652,20 +674,50 @@ def cmd_watch(dry: bool, max_min: int, every: int):
         STATE = OUT / "state_dry.json"  # a dry run never marks the real state
     st, t_end = load_state(), time.time() + max_min * 60
     while time.time() < t_end:
+        wait = every
         try:
             if not step(st, dry):
-                log("no big-team match live, stopping")
-                return
+                nk = next_kickoff(LAST_ALL)
+                if not nk:
+                    log(f"no big-team match within {KEEP_AHEAD}, stopping")
+                    return
+                # idle: sleep until the line-up window, checking at least every 10 min
+                wait = int(min(600, max(every, (nk - LINEUP_BEFORE - datetime.now(timezone.utc)).total_seconds())))
+                log(f"idle, next kick-off {nk.astimezone(TH):%d/%m %H:%M}, sleeping {wait}s")
         except Exception as e:  # noqa: BLE001
             log(f"poll error: {e}")
-        time.sleep(every)
+        time.sleep(max(1, min(wait, t_end - time.time())))
     log("time limit reached")
+    if not dry and (next_kickoff(LAST_ALL) or any(m["state"] == "in" for m in LAST_ALL)):
+        chain()
+
+
+def next_kickoff(all_m: list) -> datetime | None:
+    """Earliest big-team kick-off still to come within KEEP_AHEAD."""
+    now = datetime.now(timezone.utc)
+    ks = [m["kickoff"] for m in all_m if m["state"] == "pre" and m["kickoff"] - now < KEEP_AHEAD]
+    return min(ks) if ks else None
+
+
+def chain():
+    """Start the next run of this workflow (workflow_dispatch is allowed with the job's own GITHUB_TOKEN)."""
+    repo, tok = os.getenv("GITHUB_REPOSITORY"), os.getenv("GH_TOKEN")
+    if not (repo and tok):
+        return
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/live.yml/dispatches",
+                                 data=json.dumps({"ref": "main"}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"})
+    try:
+        urllib.request.urlopen(req, timeout=30)
+        log("next run dispatched")
+    except Exception as e:  # noqa: BLE001
+        log(f"dispatch failed: {e}")
 
 
 def cmd_check():
     st = load_state()
     all_m = espn_matches()
-    active = any(is_active(m, st) for m in all_m) or bool(table_due(all_m, st))
+    active = any(is_active(m, st) for m in all_m) or bool(table_due(all_m, st)) or bool(next_kickoff(all_m))
     print(f"active={'true' if active else 'false'}")
     if os.getenv("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
