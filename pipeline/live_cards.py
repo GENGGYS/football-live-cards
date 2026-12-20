@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fb_social as fs  # noqa: E402
 from card_fulltime import render_fulltime
+from card_frames import render_goal_frames, green_share  # noqa: E402
 from card_extra import render_lineup, render_table, render_redcard, _depth as _depth_of  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,6 +72,7 @@ CLIP_LEAGUES = {"eng.1"}
 GOAL_PHOTO_WAIT = timedelta(minutes=35)
 OVERLAY_BOX = (0.02, 0.66, 0.43, 0.98)  # NBC's "Premier League" lockup, bottom left of every goal thumbnail
 _FEED: dict = {"at": 0.0, "items": []}
+_LAST_CLIP: dict = {}
 LAST_ALL: list = []
 
 
@@ -372,12 +374,25 @@ def clip_photo(m: dict, who: str, dest: Path, used: list | None = None) -> str |
         raw = dest.with_suffix(".raw.jpg")
         for q in ("maxresdefault", "hqdefault"):
             if _save(f"https://i.ytimg.com/vi/{it['id']}/{q}.jpg", raw):
-                _clean_frame(raw, dest)
-                raw.unlink(missing_ok=True)
+                _clean_frame(raw, dest)  # cleaned copy: red card / HT / FT fallback
+                _LAST_CLIP.update(id=it["id"], raw=raw)  # untouched copy: the goal card crops the lockup away itself
                 if used is not None:
                     used.append(it["id"])
                 return "NBC Sports"
     return None
+
+
+def clip_frames(vid: str, dest_dir: Path) -> Path | None:
+    """Widest of YouTube's three auto frames of the clip (25/50/75 %), i.e. the shot that shows the pitch."""
+    best, score = None, -1.0
+    for n in (1, 2, 3):
+        f = dest_dir / f"_frame{n}.jpg"
+        if _save(f"https://i.ytimg.com/vi/{vid}/maxres{n}.jpg", f):
+            from PIL import Image
+            g = green_share(Image.open(f).convert("RGB"))
+            if g > score:
+                best, score = f, g
+    return best
 
 
 def latest_match_photo(m: dict, out_dir: Path, dest: Path) -> str | None:
@@ -423,7 +438,18 @@ def card(m: dict, kind: str, hs: int, as_: int, out_dir: Path, photo_ok: bool = 
             "home_scorers": [goal_label(g) for g in goals if g["side"] == "home"],
             "away_scorers": [goal_label(g) for g in goals if g["side"] == "away"]}
     png = out_dir / f"{tag}.png"
-    render_fulltime(spec, png, out_dir)
+    wide = None
+    if kind == "goal" and last and credit and _LAST_CLIP.get("raw") and Path(_LAST_CLIP["raw"]).exists():
+        wide = clip_frames(_LAST_CLIP["id"], out_dir / "photos")
+    if wide:  # two frames of the goal + our own score bug (user, 21 Dec 2026)
+        render_goal_frames({"wide": wide, "hero": _LAST_CLIP["raw"], "home_code": m["home"], "away_code": m["away"],
+                            "home_score": hs, "away_score": as_, "minute": last["min"],
+                            "scorer_code": m[last["side"]]}, png, out_dir)
+    else:
+        render_fulltime(spec, png, out_dir)
+    if _LAST_CLIP.get("raw"):
+        Path(_LAST_CLIP["raw"]).unlink(missing_ok=True)
+        _LAST_CLIP.clear()
     hn, an = spec["home_name"], spec["away_name"]
     score = f"{hn} {hs}-{as_} {an}"
     if kind == "goal" and last:
