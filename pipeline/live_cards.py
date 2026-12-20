@@ -6,7 +6,8 @@ Runs in GitHub Actions (cloud_live/, see docs/live_cards_setup.md) or locally:
   python pipeline/live_cards.py replay <slug> <YYYYMMDD> <id> draw every card of a finished match (test, never posts)
 
 Rules (DECISIONS 10 Dec 2026): posts by itself, no approval (user pre-approved the format) · a score is posted only
-when ESPN and football-data.org show the same score (no FOOTBALL_DATA_KEY -> nothing is posted) · photos are ESPN
+when ESPN and football-data.org show the same score (no FOOTBALL_DATA_KEY -> nothing is posted) · photos must be of the match itself: goal/red
+frames from NBC Sports clip thumbnails (overlay blurred), FT = ESPN report photo, else the crest; ESPN photos are
 (mostly Getty), the user accepted the copyright risk, the photographer is credited on the card and in the caption ·
 competitions PL + UCL (the ones football-data.org's free plan covers).
 Env: FB_PAGE_ID, FB_PAGE_TOKEN, FOOTBALL_DATA_KEY, IG_USER_ID (IG reuses the FB photo's CDN URL; card images and
@@ -61,6 +62,15 @@ FT_PHOTO_WAIT = timedelta(minutes=40)  # wait for the match-report photo before 
 # GitHub's */15 cron fired only 1-2 times a day (13-15 Dec 2026: ARS-BOU and most of CRY-MUN were missed), so a run
 # stays alive while a big-team match kicks off within KEEP_AHEAD and starts the next run itself before its time limit.
 KEEP_AHEAD = timedelta(hours=36)
+# Photos must come from the match itself (user, 21 Dec 2026: news photos from other games were rejected). ESPN has no
+# in-match photos, but NBC Sports puts every Premier League goal on YouTube ~20-30 min after it (ARS-MUN 20 Dec: 21-29
+# min) and the thumbnail is a frame of the scorer from that match. The user accepted the broadcast-frame risk as long as
+# the overlay logo is removed. A goal card waits up to GOAL_PHOTO_WAIT for that clip, then goes out with the crest.
+NBC_FEED = "https://www.youtube.com/feeds/videos.xml?channel_id=UCqZQlzSHbVJrwrn5XvzrzcA"
+CLIP_LEAGUES = {"eng.1"}
+GOAL_PHOTO_WAIT = timedelta(minutes=35)
+OVERLAY_BOX = (0.02, 0.66, 0.43, 0.98)  # NBC's "Premier League" lockup, bottom left of every goal thumbnail
+_FEED: dict = {"at": 0.0, "items": []}
 LAST_ALL: list = []
 
 
@@ -303,6 +313,84 @@ def news_photo(m: dict, side: str, player: str, dest: Path) -> str | None:
     return None
 
 
+def _fold(t: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", t or "") if not unicodedata.combining(c)).lower()
+
+
+def nbc_items() -> list[dict]:
+    """NBC Sports' latest uploads (YouTube RSS, no key), cached for a minute."""
+    if time.time() - _FEED["at"] < 60:
+        return _FEED["items"]
+    import html
+    try:
+        req = urllib.request.Request(NBC_FEED, headers=UA)
+        xml = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        log(f"NBC feed failed: {e}")
+        return _FEED["items"]
+    items = []
+    for e in re.findall(r"<entry>(.*?)</entry>", xml, re.S):
+        vid = re.search(r"<yt:videoId>(.*?)</yt:videoId>", e)
+        pub = re.search(r"<published>(.*?)</published>", e)
+        tit = re.search(r"<title>(.*?)</title>", e, re.S)
+        if vid and pub and tit:
+            items.append({"id": vid.group(1), "title": html.unescape(tit.group(1)),
+                          "published": datetime.fromisoformat(pub.group(1))})
+    _FEED.update(at=time.time(), items=items)
+    return items
+
+
+def _clean_frame(src: Path, dest: Path):
+    """Blur away the overlay lockup; the card's bottom fade hides what is left of the smear."""
+    from PIL import Image, ImageFilter
+    im = Image.open(src).convert("RGB")
+    w, h = im.size
+    box = tuple(int(v * (w if i % 2 == 0 else h)) for i, v in enumerate(OVERLAY_BOX))
+    from PIL import ImageDraw
+    smear = im.filter(ImageFilter.GaussianBlur(40))
+    mask = Image.new("L", im.size, 0)
+    pad = int(w * 0.03)
+    ImageDraw.Draw(mask).rectangle((box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad), fill=255)
+    im = Image.composite(smear, im, mask.filter(ImageFilter.GaussianBlur(pad)))  # feathered, no hard edge
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dest, quality=92)
+
+
+def clip_photo(m: dict, who: str, dest: Path, used: list | None = None) -> str | None:
+    """Frame of `who` from this match: the thumbnail of NBC's clip, uploaded after kick-off, whose title names him."""
+    if m["slug"] not in CLIP_LEAGUES or not who:
+        return None
+    last = _fold(who.split()[-1])
+    teams = {_fold(w) for w in f"{m['home_en']} {m['away_en']}".split() if len(w) > 3}
+    for it in sorted(nbc_items(), key=lambda x: x["published"]):  # oldest first: 2 goals by one player
+        t = _fold(it["title"])
+        if it["published"] < m["kickoff"] or "highlights" in t or (used and it["id"] in used):
+            continue
+        if not re.search(rf"\b{re.escape(last)}\b", t) or (teams and not any(w in t for w in teams)):
+            continue
+        raw = dest.with_suffix(".raw.jpg")
+        for q in ("maxresdefault", "hqdefault"):
+            if _save(f"https://i.ytimg.com/vi/{it['id']}/{q}.jpg", raw):
+                _clean_frame(raw, dest)
+                raw.unlink(missing_ok=True)
+                if used is not None:
+                    used.append(it["id"])
+                return "NBC Sports"
+    return None
+
+
+def latest_match_photo(m: dict, out_dir: Path, dest: Path) -> str | None:
+    """Reuse the newest goal frame already saved for this match (HT / FT fallback)."""
+    import shutil
+    shots = sorted((out_dir / "photos").glob(f"{m['id']}_goal_*.jpg"), key=lambda q: q.stat().st_mtime)
+    shots = [q for q in shots if not q.name.endswith(".raw.jpg")]
+    if not shots:
+        return None
+    shutil.copyfile(shots[-1], dest)
+    return "NBC Sports"
+
+
 # ---------- cards ----------
 
 def card(m: dict, kind: str, hs: int, as_: int, out_dir: Path, photo_ok: bool = True) -> tuple[Path, str]:
@@ -314,14 +402,13 @@ def card(m: dict, kind: str, hs: int, as_: int, out_dir: Path, photo_ok: bool = 
     photo = out_dir / "photos" / f"{tag}.jpg"
     credit = None
     last = goals[-1] if goals else None
-    if photo_ok:
-        if kind == "ft":
-            credit = report_photo(m, photo)
-        if not credit:
-            side = last["side"] if (kind == "goal" and last) else ("home" if hs >= as_ else "away")
-            if m[side] not in BIG and {m["home"], m["away"]} & BIG:  # prefer the big team's photo
-                side = "home" if m["home"] in BIG else "away"
-            credit = news_photo(m, side, last["who"] if kind == "goal" and last else "", photo)
+    if photo_ok:  # only photos of this match; otherwise the crest (never a news photo from another game)
+        if kind == "goal" and last:
+            credit = clip_photo(m, last["who"], photo, m.get("_used_clips"))
+        elif kind == "ft":
+            credit = report_photo(m, photo) or latest_match_photo(m, out_dir, photo)
+        else:
+            credit = latest_match_photo(m, out_dir, photo)
     league = LEAGUES[m["slug"]][0]
     date = m["kickoff"].astimezone(TH)
     status = {"goal": (f"ประตู!  GOAL  {last['min'] if last else ''}".strip(), GREEN),
@@ -363,7 +450,7 @@ def card_lineup(m: dict, side: str, roster: dict, out_dir: Path, photo_ok: bool 
     other = "away" if side == "home" else "home"
     tag = f"{m['id']}_xi_{m[side]}"
     photo = out_dir / "photos" / f"{tag}.jpg"
-    credit = news_photo(m, side, "", photo) if photo_ok else None
+    credit = None  # before kick-off there is no photo of this match yet: crest design
     st = [{"name": th_player(p["athlete"]["displayName"]), "num": p.get("jersey", ""),
            "pos": (p.get("position") or {}).get("abbreviation", "")} for p in roster["roster"] if p.get("starter")]
     bench = [th_player(p["athlete"]["displayName"]) for p in roster["roster"] if not p.get("starter")]
@@ -392,7 +479,7 @@ def card_red(m: dict, red: dict, hs: int, as_: int, out_dir: Path, photo_ok: boo
     if photo_ok:
         # only a photo whose caption is about that player (never a random team photo: readers would think the
         # person shown was sent off - a team photo picked the Sunderland manager in the 12 Dec test), else the crest
-        credit = news_photo(m, red["side"], red["who"], photo) if red["who"] else None
+        credit = clip_photo(m, red["who"], photo, m.get("_used_clips")) if red["who"] else None
     who = th_player(red["who"]) or "ผู้เล่น"
     num, pos_th = "", ""
     try:  # shirt number + position from the match roster (ref card shows "หมายเลข 8 • กองกลาง")
@@ -637,17 +724,37 @@ def step(st: dict, dry: bool) -> bool:
         posted_goals = [d for d in s["done"] if d.startswith("goal:")]
         last_total = max([sum(map(int, d[5:].split("-"))) for d in posted_goals] or [0])
         total = m["hs"] + m["as"]
-        if m["state"] == "in" and total > last_total and key not in s["done"]:
-            if len(m["goals"]) >= total:  # wait until ESPN has the scorer
-                # two goals between polls (MCI-CHE 2-2 -> 3-3, 13 Dec): one card per goal, in minute order;
-                # the final score is the 2-source check, the steps in between come from ESPN's goal list
-                h = a = 0
-                for i, g in enumerate(m["goals"][:total], 1):
-                    h, a = (h + 1, a) if g["side"] == "home" else (h, a + 1)
-                    if i > last_total and f"goal:{h}-{a}" not in s["done"]:
-                        publish(m, "goal", h, a, st, dry)
+        m["_used_clips"] = s.setdefault("clips", [])
+        pend = s.setdefault("pending", [])
+        if m["state"] in ("in", "post") and total > last_total and len(m["goals"]) >= total:  # ESPN has the scorer
+            # two goals between polls (MCI-CHE 2-2 -> 3-3, 13 Dec): one card per goal, in minute order;
+            # the final score is the 2-source check, the steps in between come from ESPN's goal list
+            h = a = 0
+            for i, g in enumerate(m["goals"][:total], 1):
+                h, a = (h + 1, a) if g["side"] == "home" else (h, a + 1)
+                k = f"goal:{h}-{a}"
+                if i > last_total and k not in s["done"] and not any(p["key"] == k for p in pend):
+                    pend.append({"key": k, "h": h, "a": a, "i": i, "seen": datetime.now(timezone.utc).isoformat()})
+            save_state(st)
+        while pend:  # oldest first; each waits for its own match frame, then goes out with the crest
+            p = pend[0]
+            g = m["goals"][p["i"] - 1] if len(m["goals"]) >= p["i"] else None
+            waited = datetime.now(timezone.utc) - datetime.fromisoformat(p["seen"])
+            probe = OUT / "photos" / "_probe_clip.jpg"
+            ready = m["slug"] not in CLIP_LEAGUES or waited > GOAL_PHOTO_WAIT or \
+                bool(g and clip_photo(m, g["who"], probe, list(s["clips"])))
+            probe.unlink(missing_ok=True)
+            if not ready:
+                log(f"{p['key']} waiting for the match frame ({int(waited.total_seconds() // 60)} min)")
+                break
+            pend.pop(0)
+            gm = {**m, "goals": m["goals"][: p["i"]]}
+            publish(gm, "goal", p["h"], p["a"], st, dry)
         # half time: ESPN's status + the 2-source score (football-data's free feed lagged and never showed PAUSED
         # while ESPN was at half time, so no HT card was ever posted, 12-13 Dec)
+        if pend:
+            save_state(st)
+            continue  # HT / FT only after every goal card is out, so the feed stays in order
         if m["status"] == "STATUS_HALFTIME" and f["status"] in ("PAUSED", "IN_PLAY", "LIVE") and "ht" not in s["done"]:
             publish(m, "ht", m["hs"], m["as"], st, dry)
         if m["state"] == "post" and f["status"] == "FINISHED" and "ft" not in s["done"]:
@@ -729,6 +836,7 @@ def cmd_replay(slug: str, day: str, event: str):
     board = get(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/scoreboard?dates={day}")
     ev = next(e for e in board["events"] if e["id"] == event)
     m = parse_espn(ev, slug)
+    m["_used_clips"] = []
     out = OUT / f"replay_{event}"
     h = a = 0
     for i, g in enumerate(m["goals"]):
