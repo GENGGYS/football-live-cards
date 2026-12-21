@@ -625,7 +625,7 @@ def is_active(m: dict, st: dict) -> bool:
 
 
 def send(sid: str, name: str, key: str, png: Path, cap: str, st: dict, dry: bool):
-    """Post one card to FB then IG, recording `key` in st[sid]['done'] before IG so FB is never posted twice."""
+    """Post one card to FB (IG only if LIVE_POST_IG=1), recording `key` in st[sid]['done'] before IG so FB is never posted twice."""
     s = st.setdefault(sid, {"name": name, "done": [], "posts": []})
     if dry:
         log(f"DRY {key} {name} -> {png.name}")
@@ -637,10 +637,11 @@ def send(sid: str, name: str, key: str, png: Path, cap: str, st: dict, dry: bool
     save_state(st)
     git_sync([STATE], f"state {name} {key}")
     ig = ""
-    try:
-        ig = post_ig(img_url, cap)
-    except Exception as e:  # noqa: BLE001
-        log(f"IG failed: {e}")
+    if os.getenv("LIVE_POST_IG") == "1":  # user, 21 Dec 2026: live cards go to FB only (IG off unless this is set)
+        try:
+            ig = post_ig(img_url, cap)
+        except Exception as e:  # noqa: BLE001
+            log(f"IG failed: {e}")
     s["posts"].append({"kind": key, "fb": fb, "ig": ig, "at": datetime.now(TH).strftime("%Y-%m-%d %H:%M")})
     save_state(st)
     git_sync([STATE], f"state {name} {key}")
