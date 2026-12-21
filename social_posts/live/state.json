@@ -392,7 +392,8 @@
    "xi:CHE",
    "goal:0-1",
    "goal:0-2",
-   "red:João Gomes:55'"
+   "red:João Gomes:55'",
+   "goal:1-2"
   ],
   "posts": [
    {
@@ -423,15 +424,9 @@
   "red_seen": [
    "red:João Gomes:55'"
   ],
-  "clips": [],
-  "pending": [
-   {
-    "key": "goal:1-2",
-    "h": 1,
-    "a": 2,
-    "i": 3,
-    "seen": "2026-12-21T21:33:57.239585+00:00"
-   }
-  ]
+  "clips": [
+   "KmxdSAGZ6lg"
+  ],
+  "pending": []
  }
 }
