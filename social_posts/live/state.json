@@ -393,7 +393,8 @@
    "goal:0-1",
    "goal:0-2",
    "red:João Gomes:55'",
-   "goal:1-2"
+   "goal:1-2",
+   "ft"
   ],
   "posts": [
    {
@@ -433,6 +434,7 @@
   "clips": [
    "KmxdSAGZ6lg"
   ],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2026-12-21T22:10:04.277906+00:00"
  }
 }
