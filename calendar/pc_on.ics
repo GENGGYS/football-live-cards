@@ -18,7 +18,7 @@ END:STANDARD
 END:VTIMEZONE
 BEGIN:VEVENT
 UID:pc-on-recap-20261214@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261214T044500
 DTEND;TZID=Asia/Bangkok:20261214T083000
 SUMMARY:💻 เปิดคอม: สรุปผลบอล 12–13 ธ.ค.
@@ -36,7 +36,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:pc-on-preview-20261219@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261218T054500
 DTEND;TZID=Asia/Bangkok:20261218T113000
 SUMMARY:💻 เปิดคอม: พรีวิวบอล 19–21 ธ.ค. ลง 11:00
@@ -54,7 +54,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:pc-on-recap-20261222@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261222T054500
 DTEND;TZID=Asia/Bangkok:20261222T083000
 SUMMARY:💻 เปิดคอม: สรุปผลบอล 19–21 ธ.ค.
@@ -71,8 +71,26 @@ TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pc-on-gk-kit-fb-ig-tiktok-20261224@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20261224T070500
+DTEND;TZID=Asia/Bangkok:20261224T100500
+SUMMARY:💻 เปิดคอม: ตั้งเวลา FB/IG/TikTok คลิปเสื้อโกล
+DESCRIPTION:งาน gk-kit-fb-ig-tiktok-20261224 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: ตั้งเวลา FB/IG/TikTok คลิปเสื้อโกล
+TRIGGER:-PT605M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: ตั้งเวลา FB/IG/TikTok คลิปเสื้อโกล
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pc-on-preview-20261227@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261226T051500
 DTEND;TZID=Asia/Bangkok:20261226T113000
 SUMMARY:💻 เปิดคอม: พรีวิวบอล Boxing Day ลง 11:00
@@ -90,7 +108,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:pc-on-recap-20261228@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261228T044500
 DTEND;TZID=Asia/Bangkok:20261228T083000
 SUMMARY:💻 เปิดคอม: สรุปผลบอล 26–27 ธ.ค.
@@ -108,7 +126,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:pc-on-preview-20261230@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261229T054500
 DTEND;TZID=Asia/Bangkok:20261229T113000
 SUMMARY:💻 เปิดคอม: พรีวิวบอล 29–30 ธ.ค. ลง 11:00
@@ -126,7 +144,7 @@ END:VALARM
 END:VEVENT
 BEGIN:VEVENT
 UID:pc-on-recap-20261231@footballmestory
-DTSTAMP:20261213T153848Z
+DTSTAMP:20261223T144256Z
 DTSTART;TZID=Asia/Bangkok:20261231T054500
 DTEND;TZID=Asia/Bangkok:20261231T083000
 SUMMARY:💻 เปิดคอม: สรุปผลบอล 29–30 ธ.ค.
@@ -139,6 +157,186 @@ END:VALARM
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอล 29–30 ธ.ค.
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20270102@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270101T054500
+DTEND;TZID=Asia/Bangkok:20270101T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอลนัดที่ 19 ลง 11:00
+DESCRIPTION:งาน preview-20270102 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอลนัดที่ 19 ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอลนัดที่ 19 ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20270104@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270104T024500
+DTEND;TZID=Asia/Bangkok:20270104T063000
+SUMMARY:💻 เปิดคอม: สรุปผลบอลนัดที่ 19 (2–3 ม.ค.)
+DESCRIPTION:งาน recap-20270104 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอลนัดที่ 19 (2–3 ม.ค.)
+TRIGGER:-PT345M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอลนัดที่ 19 (2–3 ม.ค.)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20270106@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270105T054500
+DTEND;TZID=Asia/Bangkok:20270105T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอลนัดที่ 20 ลง 11:00
+DESCRIPTION:งาน preview-20270106 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอลนัดที่ 20 ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอลนัดที่ 20 ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20270108@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270108T051500
+DTEND;TZID=Asia/Bangkok:20270108T090000
+SUMMARY:💻 เปิดคอม: สรุปผลบอลนัดที่ 20 (5–7 ม.ค.)
+DESCRIPTION:งาน recap-20270108 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอลนัดที่ 20 (5–7 ม.ค.)
+TRIGGER:-PT495M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอลนัดที่ 20 (5–7 ม.ค.)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20270116@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270115T054500
+DTEND;TZID=Asia/Bangkok:20270115T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอลนัดที่ 21 ลง 11:00
+DESCRIPTION:งาน preview-20270116 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอลนัดที่ 21 ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอลนัดที่ 21 ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20270117@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270117T031500
+DTEND;TZID=Asia/Bangkok:20270117T070000
+SUMMARY:💻 เปิดคอม: สรุปผลบอลนัดที่ 21 (16 ม.ค.)
+DESCRIPTION:งาน recap-20270117 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอลนัดที่ 21 (16 ม.ค.)
+TRIGGER:-PT375M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอลนัดที่ 21 (16 ม.ค.)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20270124@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270123T054500
+DTEND;TZID=Asia/Bangkok:20270123T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอลนัดที่ 22 ลง 11:00
+DESCRIPTION:งาน preview-20270124 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอลนัดที่ 22 ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอลนัดที่ 22 ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20270126@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270126T051500
+DTEND;TZID=Asia/Bangkok:20270126T090000
+SUMMARY:💻 เปิดคอม: สรุปผลบอลนัดที่ 22 (23–25 ม.ค.)
+DESCRIPTION:งาน recap-20270126 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอลนัดที่ 22 (23–25 ม.ค.)
+TRIGGER:-PT495M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอลนัดที่ 22 (23–25 ม.ค.)
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-preview-20270130@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270129T054500
+DTEND;TZID=Asia/Bangkok:20270129T113000
+SUMMARY:💻 เปิดคอม: พรีวิวบอลนัดที่ 23 ลง 11:00
+DESCRIPTION:งาน preview-20270130 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: พรีวิวบอลนัดที่ 23 ลง 11:00
+TRIGGER:-PT525M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: พรีวิวบอลนัดที่ 23 ลง 11:00
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pc-on-recap-20270202@footballmestory
+DTSTAMP:20261223T144256Z
+DTSTART;TZID=Asia/Bangkok:20270202T051500
+DTEND;TZID=Asia/Bangkok:20270202T090000
+SUMMARY:💻 เปิดคอม: สรุปผลบอลนัดที่ 23 (30 ม.ค.–1 ก.พ.)
+DESCRIPTION:งาน recap-20270202 รันเฉพาะตอนคอมและแอป Claude เปิดอยู่ · อย่าให้คอมหลับจนจบช่วง
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:พรุ่งนี้ต้องเปิดคอม: สรุปผลบอลนัดที่ 23 (30 ม.ค.–1 ก.พ.)
+TRIGGER:-PT495M
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:อีก 15 นาที เปิดคอม: สรุปผลบอลนัดที่ 23 (30 ม.ค.–1 ก.พ.)
 TRIGGER:-PT15M
 END:VALARM
 END:VEVENT
