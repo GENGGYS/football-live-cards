@@ -455,7 +455,8 @@
   "done": [
    "xi:LIV",
    "goal:0-1",
-   "goal:1-1"
+   "goal:1-1",
+   "ft"
   ],
   "posts": [
    {
@@ -481,7 +482,8 @@
   "clips": [
    "XWMrOYI0obI"
   ],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2026-12-26T19:30:57.572929+00:00"
  },
  "401878732": {
   "name": "NEW-MCI",
