@@ -496,7 +496,8 @@
   "done": [
    "xi:MCI",
    "goal:0-1",
-   "goal:1-1"
+   "goal:1-1",
+   "goal:1-2"
   ],
   "posts": [
    {
@@ -520,16 +521,9 @@
   ],
   "red_seen": [],
   "clips": [
-   "x73RBwkdW_o"
+   "x73RBwkdW_o",
+   "B_qI3oqNRpc"
   ],
-  "pending": [
-   {
-    "key": "goal:1-2",
-    "h": 1,
-    "a": 2,
-    "i": 3,
-    "seen": "2026-12-26T20:49:49.425529+00:00"
-   }
-  ]
+  "pending": []
  }
 }
