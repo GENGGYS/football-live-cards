@@ -454,7 +454,8 @@
   "name": "HUL-LIV",
   "done": [
    "xi:LIV",
-   "goal:0-1"
+   "goal:0-1",
+   "goal:1-1"
   ],
   "posts": [
    {
@@ -471,16 +472,10 @@
    }
   ],
   "red_seen": [],
-  "clips": [],
-  "pending": [
-   {
-    "key": "goal:1-1",
-    "h": 1,
-    "a": 1,
-    "i": 2,
-    "seen": "2026-12-26T18:55:41.207383+00:00"
-   }
-  ]
+  "clips": [
+   "XWMrOYI0obI"
+  ],
+  "pending": []
  },
  "401878732": {
   "name": "NEW-MCI",
