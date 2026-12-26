@@ -497,7 +497,8 @@
    "xi:MCI",
    "goal:0-1",
    "goal:1-1",
-   "goal:1-2"
+   "goal:1-2",
+   "ft"
   ],
   "posts": [
    {
@@ -530,6 +531,7 @@
    "x73RBwkdW_o",
    "B_qI3oqNRpc"
   ],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2026-12-26T22:09:01.220340+00:00"
  }
 }
