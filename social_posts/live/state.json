@@ -551,7 +551,8 @@
   "name": "COV-CHE",
   "done": [
    "xi:CHE",
-   "goal:0-1"
+   "goal:0-1",
+   "ht"
   ],
   "posts": [
    {
