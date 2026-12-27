@@ -659,7 +659,8 @@
   "name": "CRY-ARS",
   "done": [
    "xi:ARS",
-   "ht"
+   "ht",
+   "goal:0-1"
   ],
   "posts": [
    {
@@ -676,7 +677,17 @@
    }
   ],
   "red_seen": [],
-  "clips": [],
-  "pending": []
+  "clips": [
+   "7h0139LlgYE"
+  ],
+  "pending": [
+   {
+    "key": "goal:1-1",
+    "h": 1,
+    "a": 1,
+    "i": 2,
+    "seen": "2026-12-27T20:43:29.199792+00:00"
+   }
+  ]
  }
 }
