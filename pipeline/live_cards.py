@@ -726,6 +726,20 @@ def do_table(played: list, st: dict, dry: bool):
     send("_table", "table", key, png, cap, st, dry)
 
 
+def pending_check(m: dict, p: dict, waited: timedelta) -> str:
+    """Is a queued goal card still true? "ok" / "wait" / "drop". Call only when both sources agree on m's score.
+
+    A goal can be ruled out while its card waits for a photo (CHE-AVL 21 Dec 2026: a "1-2" card went out in a match
+    that ended 0-2), so the queued score is rebuilt from the current goal list right before posting."""
+    total = m["hs"] + m["as"]
+    if p["i"] > total:
+        return "drop"  # fewer goals now than when the card was queued
+    if len(m["goals"]) < total:  # ESPN's goal list is behind its own score: cannot tell yet
+        return "drop" if waited > GOAL_PHOTO_WAIT else "wait"
+    h = sum(g["side"] == "home" for g in m["goals"][: p["i"]])
+    return "ok" if (h, p["i"] - h) == (p["h"], p["a"]) else "drop"
+
+
 def step(st: dict, dry: bool) -> bool:
     """One poll. Returns True while any big-team match (or the table after it) still needs watching."""
     global LAST_ALL
@@ -765,11 +779,20 @@ def step(st: dict, dry: bool) -> bool:
             save_state(st)
         while pend:  # oldest first; each waits for its own match frame, then goes out with the crest
             p = pend[0]
-            g = m["goals"][p["i"] - 1] if len(m["goals"]) >= p["i"] else None
             waited = datetime.now(timezone.utc) - datetime.fromisoformat(p["seen"])
+            check = pending_check(m, p, waited)
+            if check == "drop":
+                log(f"{p['key']} dropped: the score is now {m['hs']}-{m['as']} (goal ruled out?)")
+                pend.pop(0)
+                save_state(st)
+                continue
+            if check == "wait":
+                log(f"{p['key']} waiting for ESPN's goal list")
+                break
+            g = m["goals"][p["i"] - 1]
             probe = OUT / "photos" / "_probe_clip.jpg"
             ready = m["slug"] not in CLIP_LEAGUES or waited > GOAL_PHOTO_WAIT or \
-                bool(g and clip_photo(m, g["who"], probe, list(s["clips"])))
+                bool(clip_photo(m, g["who"], probe, list(s["clips"])))
             probe.unlink(missing_ok=True)
             if not ready:
                 log(f"{p['key']} waiting for the match frame ({int(waited.total_seconds() // 60)} min)")
