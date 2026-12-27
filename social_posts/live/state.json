@@ -660,7 +660,8 @@
   "done": [
    "xi:ARS",
    "ht",
-   "goal:0-1"
+   "goal:0-1",
+   "goal:1-1"
   ],
   "posts": [
    {
@@ -684,16 +685,9 @@
   ],
   "red_seen": [],
   "clips": [
-   "7h0139LlgYE"
+   "7h0139LlgYE",
+   "mqcSdDwdcrc"
   ],
-  "pending": [
-   {
-    "key": "goal:1-1",
-    "h": 1,
-    "a": 1,
-    "i": 2,
-    "seen": "2026-12-27T20:43:29.199792+00:00"
-   }
-  ]
+  "pending": []
  }
 }
