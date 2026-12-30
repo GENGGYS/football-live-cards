@@ -782,13 +782,22 @@
    "pXpkQ8PV4dw",
    "8b0EEPxHWRc"
   ],
-  "pending": []
+  "pending": [
+   {
+    "key": "goal:1-2",
+    "h": 1,
+    "a": 2,
+    "i": 3,
+    "seen": "2026-12-30T20:17:44.362281+00:00"
+   }
+  ]
  },
  "401879188": {
   "name": "MUN-SUN",
   "done": [
    "xi:MUN",
-   "goal:1-0"
+   "goal:1-0",
+   "ht"
   ],
   "posts": [
    {
