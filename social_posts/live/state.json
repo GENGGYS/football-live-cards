@@ -932,7 +932,8 @@
    "goal:0-1",
    "goal:0-2",
    "goal:0-3",
-   "goal:0-4"
+   "goal:0-4",
+   "ft"
   ],
   "posts": [
    {
@@ -971,6 +972,7 @@
    "-vB4fGz5FbQ",
    "g4SPwv2vW4Y"
   ],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2026-12-30T22:36:57.881409+00:00"
  }
 }
