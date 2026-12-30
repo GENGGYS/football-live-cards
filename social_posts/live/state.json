@@ -754,7 +754,8 @@
   "name": "FUL-ARS",
   "done": [
    "xi:ARS",
-   "goal:1-0"
+   "goal:1-0",
+   "goal:1-1"
   ],
   "posts": [
    {
@@ -772,17 +773,10 @@
   ],
   "red_seen": [],
   "clips": [
-   "pXpkQ8PV4dw"
+   "pXpkQ8PV4dw",
+   "8b0EEPxHWRc"
   ],
-  "pending": [
-   {
-    "key": "goal:1-1",
-    "h": 1,
-    "a": 1,
-    "i": 2,
-    "seen": "2026-12-30T19:56:14.884867+00:00"
-   }
-  ]
+  "pending": []
  },
  "401879188": {
   "name": "MUN-SUN",
