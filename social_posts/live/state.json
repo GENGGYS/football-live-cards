@@ -860,7 +860,8 @@
    "goal:2-2",
    "goal:2-3",
    "goal:2-4",
-   "goal:2-5"
+   "goal:2-5",
+   "ft"
   ],
   "posts": [
    {
@@ -922,7 +923,8 @@
    "red:Tyrone Mings:40'"
   ],
   "clips": [],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2026-12-30T22:51:52.595791+00:00"
  },
  "401879189": {
   "name": "IPS-CHE",
