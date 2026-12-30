@@ -766,7 +766,9 @@
  },
  "401879188": {
   "name": "MUN-SUN",
-  "done": [],
+  "done": [
+   "xi:MUN"
+  ],
   "posts": []
  }
 }
