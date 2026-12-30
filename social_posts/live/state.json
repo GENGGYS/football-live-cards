@@ -787,7 +787,8 @@
  "401879188": {
   "name": "MUN-SUN",
   "done": [
-   "xi:MUN"
+   "xi:MUN",
+   "goal:1-0"
   ],
   "posts": [
    {
@@ -798,16 +799,10 @@
    }
   ],
   "red_seen": [],
-  "clips": [],
-  "pending": [
-   {
-    "key": "goal:1-0",
-    "h": 1,
-    "a": 0,
-    "i": 1,
-    "seen": "2026-12-30T19:38:24.124697+00:00"
-   }
-  ]
+  "clips": [
+   "Xi9T7xC1nMc"
+  ],
+  "pending": []
  },
  "401879194": {
   "name": "AVL-LIV",
