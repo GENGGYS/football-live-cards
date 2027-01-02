@@ -1124,7 +1124,8 @@
    "xi:LIV",
    "goal:0-1",
    "goal:1-1",
-   "goal:2-1"
+   "goal:2-1",
+   "ft"
   ],
   "posts": [
    {
@@ -1156,6 +1157,7 @@
   "clips": [
    "cNVHgJp-shs"
   ],
-  "pending": []
+  "pending": [],
+  "ft_seen": "2027-01-02T17:28:31.642941+00:00"
  }
 }
