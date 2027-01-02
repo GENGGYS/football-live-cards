@@ -1094,12 +1094,21 @@
   ],
   "red_seen": [],
   "clips": [],
-  "pending": []
+  "pending": [
+   {
+    "key": "goal:1-0",
+    "h": 1,
+    "a": 0,
+    "i": 1,
+    "seen": "2027-01-02T16:18:59.885905+00:00"
+   }
+  ]
  },
  "401879181": {
   "name": "LIV-COV",
   "done": [
-   "xi:LIV"
+   "xi:LIV",
+   "goal:0-1"
   ],
   "posts": [
    {
